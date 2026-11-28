@@ -41,7 +41,7 @@ bool startListen(const Socket& s, ProxyConfig& config) {
     std::cerr << "Listening error\n";
     return false;
   }
-  std::cout << "Listening to: " << config.listen << "\n";
+  std::cout << "Listening to: " << config.listen << ":" << port << "\n";
   return true;
 }
 
@@ -63,7 +63,7 @@ bool connectUpstream(const Socket& s, ProxyConfig& config) {
     std::perror("connect");
     return false;
   }
-  std::cout << "Connected to: " << config.upstream << "\n";
+  std::cout << "Connected to: " << config.upstream << ":" << port << "\n";
   return true;
 }
 
@@ -90,7 +90,6 @@ Socket proxyInit(ProxyConfig &config, Socket &upstreamSocket) {
 void sendAll(Socket &dest, std::span<const char> s, std::size_t size) {
   std::size_t sent = 0;
   auto real = s.first(size);
-  
   while (true) {
     auto n = send(dest.getFd(), real.data(), real.size(), 0);
     sent += n;
