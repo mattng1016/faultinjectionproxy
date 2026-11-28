@@ -1,5 +1,7 @@
 #include "proxy.h"
 #include "socket.h"
+#include <cerrno>
+#include <span>
 #include <cstdio>
 #include <iostream>
 #include <netinet/in.h>
@@ -85,15 +87,38 @@ Socket proxyInit(ProxyConfig &config, Socket &upstreamSocket) {
   return recvSocket;
 }
 
+void sendAll(Socket &dest, std::span<const char> s, std::size_t size) {
+  std::size_t sent = 0;
+  auto real = s.first(size);
+  
+  while (true) {
+    auto n = send(dest.getFd(), real.data(), real.size(), 0);
+    sent += n;
+    if (sent == size) {
+      break;
+    }
+    real = real.subspan(n); 
+  }
+}
+
 void proxy(ProxyConfig& config) {
   Socket upstreamSocket {socket(AF_INET, SOCK_STREAM, 0)}; 
   Socket recvSocket = proxyInit(config, upstreamSocket);
-  char buffer[1024] = {0};
+  std::array<char, 4096> buffer;
 
   while (true) {
-    recv(recvSocket.getFd(), buffer, sizeof(buffer), 0); 
-    std::cout << buffer << "\n";
-    send(upstreamSocket.getFd(), buffer, sizeof(buffer), 0);
+    auto received = recv(recvSocket.getFd(), buffer.data(), buffer.size(), 0); 
+    if (received == 0) {
+      break;
+    }
+    if (received == -1) {
+      if (errno == EINTR) {
+        continue;
+      }
+      std::perror("recv");
+      break;
+    }
+    sendAll(upstreamSocket, buffer, received);
   } 
 }
 
