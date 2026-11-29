@@ -2,6 +2,7 @@
 #include "socket.h"
 #include <cerrno>
 #include <span>
+#include <thread>
 #include <cstdio>
 #include <iostream>
 #include <netinet/in.h>
@@ -75,9 +76,7 @@ Socket proxyInit(ProxyConfig &config, Socket &upstreamSocket) {
   if (!startListen(listenSocket, config)) {
     return NULL;
   }
-  std::cout << "1teset";
   int fd = accept(listenSocket.getFd(), nullptr, nullptr);
-  std::cout << "teset";
   if (!fd) {
     std::cerr << "Accept failure" << std::endl;
     return NULL;
@@ -100,25 +99,34 @@ void sendAll(Socket &dest, std::span<const char> s, std::size_t size) {
   }
 }
 
-void proxy(ProxyConfig& config) {
-  Socket upstreamSocket {socket(AF_INET, SOCK_STREAM, 0)}; 
-  Socket recvSocket = proxyInit(config, upstreamSocket);
-  std::array<char, 4096> buffer;
-
+void recvAndSend(Socket &recvSoc, Socket &sendSoc) {
+  std::array<char, 4096> buffer; 
   while (true) {
-    auto received = recv(recvSocket.getFd(), buffer.data(), buffer.size(), 0); 
-    if (received == 0) {
+    auto recvNum = recv(recvSoc.getFd(), buffer.data(), buffer.size(), 0); 
+    if (recvNum == 0) {
       break;
     }
-    if (received == -1) {
+    if (recvNum == -1) {
       if (errno == EINTR) {
         continue;
       }
       std::perror("recv");
       break;
     }
-    sendAll(upstreamSocket, buffer, received);
-  } 
+    sendAll(sendSoc, buffer, recvNum);
+  }
+}
+
+void proxy(ProxyConfig& config) {
+  Socket upstream {socket(AF_INET, SOCK_STREAM, 0)}; 
+  Socket client = proxyInit(config, upstream);
+
+  std::thread t1 ([&] {recvAndSend(client, upstream);});
+  std::thread t2 ([&] {recvAndSend(upstream, client);});
+
+  t1.join();
+  t2.join();
+
 }
 
 
