@@ -4,10 +4,8 @@ A small C++ TCP proxy for experimenting with slow connections and forced disconn
 
 ## Build
 
-From the project directory on macOS, use a compiler with C++20 support:
-
 ```sh
-clang++ -std=c++20 -pthread main.cpp proxy.cpp socket.cpp -o faultproxy
+clang++ -std=c++23 -pthread main.cpp proxy.cpp socket.cpp -o faultproxy
 ```
 
 ## Try it locally
@@ -44,8 +42,10 @@ Type a line in either `nc` terminal and press Enter. It should appear in the oth
 | `--threshold <bytes>` | Shuts down both sockets when either direction's cumulative read count exceeds the threshold. The read that crosses it is discarded in full. Explicit values are currently stored as 16-bit unsigned integers. |
 | `--rate <bytes/sec>` | Parsed by the CLI. Forwarding currently uses fixed pacing of about 100 bytes/sec per direction, in chunks of up to 10 bytes. |
 
-## Implementation
-
-`Socket` wraps a POSIX file descriptor and supports move semantics. Each forwarding thread reuses a read buffer and uses `std::span` to take byte ranges from it. The thread uses `std::chrono::steady_clock` and `sleep_until()` to pace writes across successive reads.
-
-The project is intended for local experiments. TCP half-close propagation and comprehensive socket error handling are still open work.
+## Modern C++ features used
+std::span
+Move semantics
+delete noexcept
+lambdas and std::thread
+std::chrono
+std::array and auto
