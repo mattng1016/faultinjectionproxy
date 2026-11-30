@@ -3,7 +3,9 @@
 struct ProxyConfig {
   std::string listen;
   std::string upstream;
-  u_int16_t delay;
+  u_int16_t delay = 0;
+  u_int16_t rate;
+  u_int16_t threshold;
 };
 
 void proxy(ProxyConfig&);

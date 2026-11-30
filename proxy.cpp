@@ -1,8 +1,10 @@
 #include "proxy.h"
 #include "socket.h"
+
 #include <cerrno>
 #include <span>
 #include <thread>
+#include <chrono>
 #include <cstdio>
 #include <iostream>
 #include <netinet/in.h>
@@ -99,7 +101,7 @@ void sendAll(Socket &dest, std::span<const char> s, std::size_t size) {
   }
 }
 
-void recvAndSend(Socket &recvSoc, Socket &sendSoc) {
+void recvAndSend(Socket &recvSoc, Socket &sendSoc, const ProxyConfig& config) {
   std::array<char, 4096> buffer; 
   while (true) {
     auto recvNum = recv(recvSoc.getFd(), buffer.data(), buffer.size(), 0); 
@@ -113,6 +115,7 @@ void recvAndSend(Socket &recvSoc, Socket &sendSoc) {
       std::perror("recv");
       break;
     }
+    std::this_thread::sleep_for(std::chrono::milliseconds(config.delay));
     sendAll(sendSoc, buffer, recvNum);
   }
 }
@@ -121,8 +124,8 @@ void proxy(ProxyConfig& config) {
   Socket upstream {socket(AF_INET, SOCK_STREAM, 0)}; 
   Socket client = proxyInit(config, upstream);
 
-  std::thread t1 ([&] {recvAndSend(client, upstream);});
-  std::thread t2 ([&] {recvAndSend(upstream, client);});
+  std::thread t1 ([&] {recvAndSend(client, upstream, config);});
+  std::thread t2 ([&] {recvAndSend(upstream, client, config);});
 
   t1.join();
   t2.join();
