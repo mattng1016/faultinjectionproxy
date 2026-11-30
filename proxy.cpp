@@ -82,8 +82,7 @@ Socket proxyInit(ProxyConfig &config, Socket &upstreamSocket) {
   if (!fd) {
     std::cerr << "Accept failure" << std::endl;
     return NULL;
-  } else std::cout << "Receiving from: " << config.listen << "\n";
-  std::cout << "test";
+  } 
   Socket recvSocket {fd}; 
   return recvSocket;
 }
@@ -103,8 +102,15 @@ void sendAll(Socket &dest, std::span<const char> s, std::size_t size) {
 
 void recvAndSend(Socket &recvSoc, Socket &sendSoc, const ProxyConfig& config) {
   std::array<char, 4096> buffer; 
+  u_int32_t byteSent = 0;
   while (true) {
     auto recvNum = recv(recvSoc.getFd(), buffer.data(), buffer.size(), 0); 
+    byteSent += recvNum;
+    if (byteSent > config.threshold) {
+      shutdown(recvSoc.getFd(), SHUT_RDWR);
+      shutdown(sendSoc.getFd(), SHUT_RDWR);
+      break;
+    }
     if (recvNum == 0) {
       break;
     }

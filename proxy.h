@@ -1,3 +1,4 @@
+#include <cstdint>
 #include <iostream>
 
 struct ProxyConfig {
@@ -5,7 +6,7 @@ struct ProxyConfig {
   std::string upstream;
   u_int16_t delay = 0;
   u_int16_t rate;
-  u_int16_t threshold;
+  u_int32_t threshold = UINT32_MAX;
 };
 
 void proxy(ProxyConfig&);
