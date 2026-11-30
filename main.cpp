@@ -6,7 +6,7 @@ int main (int argc, char *argv[]) {
   ProxyConfig config; 
 
   if (argc < 2) {
-    std::cerr << "Usage: ./faultproxy --listen --upstream [--delay (ms)] [--rate] [--threshold (bytes)]";
+    std::cerr << "Usage: ./faultproxy --listen --upstream [--delay (ms)] [--rate (bytes/sec)] [--threshold (bytes)]";
     return 1;
   } 
   for (int i = 1; i < argc; i++) {
